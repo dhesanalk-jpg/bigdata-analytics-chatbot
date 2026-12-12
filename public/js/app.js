@@ -63,11 +63,19 @@ function renderStatus() {
   const f = state.config.features || {};
   const s = $("#status");
   s.innerHTML = "";
-  if (!f.openai) {
-    s.append(el("span", { class: "badge offline", title: "Set OPENAI_API_KEY to enable AI answers" }, "Offline mode · course notes only"));
+  if (!f.openai && !f.gemini) {
+    s.append(el("span", { class: "badge offline", title: "Set OPENAI_API_KEY or GEMINI_API_KEY to enable AI answers" }, "Offline mode · course notes only"));
     return;
   }
-  const items = [
+  const geminiBuiltins = f.gemini && (f.codeInterpreter || f.webSearch);
+  const items = f.gemini ? [
+    ["Gemini", true, state.config.model],
+    ["Notes retrieval", true, f.embeddings ? "keyword + embeddings" : "keyword"],
+    ["Function calling", !geminiBuiltins, geminiBuiltins ? "off while code execution / Google Search is on" : "calculate, search_course_notes"],
+    ["Safety filters", true, "Gemini built-in safety"],
+    ["Code execution", f.codeInterpreter],
+    ["Google Search", f.webSearch],
+  ] : [
     ["Responses API", true, state.config.model],
     [f.fileSearch ? "File Search" : "Notes retrieval", true, f.fileSearch ? "OpenAI vector store" : f.embeddings ? "keyword + embeddings" : "keyword"],
     ["Function calling", true, "calculate, search_course_notes"],
@@ -527,11 +535,11 @@ function renderPanel(turn) {
     <dt>Retrieval</dt><dd>${escapeHtml(d.retrieval || "—")}</dd>
     <dt>Model</dt><dd>${escapeHtml(d.model || (d.offline ? "none (offline)" : "—"))}</dd>
     <dt>Tools used</dt><dd>${escapeHtml((d.tools || []).join(", ") || "—")}</dd>
-    <dt>Safety</dt><dd>${d.moderation?.checked ? (d.moderation.flagged ? "Flagged by Moderation" : "Passed Moderation") : "Not checked"}</dd>`));
+    <dt>Safety</dt><dd>${d.moderation?.checked ? `${d.moderation.flagged ? "Flagged by" : "Passed"} ${escapeHtml(d.moderation.by || "Moderation")}` : "Not checked"}</dd>`));
   const steps = [
     ["Detect topic", d.topic?.id ? d.topic.label : "general", true],
     ["Retrieve notes / examples", `${(d.sources || []).length} source(s)`, (d.sources || []).length > 0],
-    ["Stepwise explanation", d.offline ? "from course notes" : "Responses API", true],
+    ["Stepwise explanation", d.offline ? "from course notes" : (d.tools || [])[0] || "AI model", true],
     ["Validate code / calculation", `${(d.validations || []).length} check(s)`, (d.validations || []).length > 0],
   ];
   det.append(el("h4", { style: "margin:16px 0 0;font-size:14px" }, "Searching strategy"),

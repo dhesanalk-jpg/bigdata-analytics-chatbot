@@ -24,6 +24,24 @@ Students need an easy way to get reliable, up-to-date help with Big Data concept
 5. **Safety**: **Moderation** (`omni-moderation-latest`) checks every question and attached image. Flagged requests are refused politely.
 6. **Response**: **Responses API**. The final Markdown answer comes back with citations, checks, tools used and the response ID.
 
+### Using Google Gemini instead (free tier)
+
+OpenAI's API is pay-as-you-go. If you don't have API credit, you can run the same pipeline on **Google Gemini**, which has a free tier. Each OpenAI tool has a Gemini equivalent:
+
+| Phase | OpenAI | Gemini |
+|---|---|---|
+| Prompt and response | Responses API | `generateContent` (the server keeps the conversation history) |
+| Notes retrieval | File Search, or local search with `text-embedding-3-small` | Local search with `gemini-embedding-001` |
+| Function calling | `calculate`, `search_course_notes` | Same two functions |
+| Code/calculation | Code Interpreter | Code execution |
+| Web search | `web_search` | Google Search grounding |
+| Safety | Moderation API | Gemini's built-in safety filters |
+| Vision | `input_image` | `inlineData` image parts |
+
+Gemini won't combine your own functions with its built-in tools in one request. So when `ENABLE_CODE_INTERPRETER` or `ENABLE_WEB_SEARCH` is on, the Gemini version uses code execution and/or Google Search **instead of** the two functions.
+
+If your assignment requires OpenAI tools, check with your instructor before you submit the Gemini version.
+
 If no API key is set, the bot still works in **offline mode**. It answers directly from the course notes and still runs the calculator.
 
 ## Run it
@@ -46,7 +64,11 @@ npm install
 cp .env.example .env
 ```
 
-Open `.env` and set `OPENAI_API_KEY=` (get a key at https://platform.openai.com/api-keys). Then start the server:
+Open `.env` and add **one** key:
+- **OpenAI** (paid): `OPENAI_API_KEY=...` from https://platform.openai.com/api-keys
+- **Gemini** (free tier): `GEMINI_API_KEY=...` from https://aistudio.google.com/apikey
+
+If you add both, put `AI_PROVIDER=openai` or `AI_PROVIDER=gemini` in `.env` to choose. Then start the server:
 
 ```bash
 npm start
@@ -68,13 +90,16 @@ Put the printed ID into `.env` as `OPENAI_VECTOR_STORE_ID=vs_...` and restart. T
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENAI_API_KEY` | (empty) | Turns on AI answers. Without it the bot runs in offline course-notes mode. |
+| `OPENAI_API_KEY` | (empty) | Uses OpenAI for AI answers |
 | `OPENAI_MODEL` | `gpt-5.4-mini` | Model used by the Responses API |
+| `GEMINI_API_KEY` | (empty) | Uses Google Gemini for AI answers (free tier) |
+| `GEMINI_MODEL` | `gemini-flash-latest` | Gemini model (`gemini-flash-latest` always points to the newest Flash model) |
+| `AI_PROVIDER` | (empty) | `openai` or `gemini`, to choose when both keys are set |
 | `OPENAI_VECTOR_STORE_ID` | (empty) | Turns on hosted File Search |
 | `ENABLE_EMBEDDINGS` | `true` | Adds semantic similarity to local retrieval |
-| `ENABLE_MODERATION` | `true` | Runs a Moderation check on every question |
-| `ENABLE_CODE_INTERPRETER` | `false` | Lets the model run Python to check answers (extra cost) |
-| `ENABLE_WEB_SEARCH` | `false` | Lets the model search the web for up-to-date information (extra cost) |
+| `ENABLE_MODERATION` | `true` | Runs an OpenAI Moderation check on every question (Gemini always uses its own safety filters) |
+| `ENABLE_CODE_INTERPRETER` | `false` | Lets the model run Python to check answers (OpenAI Code Interpreter or Gemini code execution) |
+| `ENABLE_WEB_SEARCH` | `false` | Lets the model search the web for up-to-date information (OpenAI web search or Gemini Google Search) |
 
 ## Course notes (knowledge base)
 
@@ -103,6 +128,7 @@ bigdata-analytics-chatbot/
 ├── server.js              Express server: /api/config, /api/chat, /api/feedback
 ├── lib/
 │   ├── chat.js            Pipeline: moderation → retrieval → Responses API tool loop → answer
+│   ├── gemini.js          The same pipeline on Google Gemini (function calling, code execution, Google Search)
 │   ├── topics.js          Topic catalogue, topic detection, answer-mode detection
 │   ├── retrieval.js       Notes chunking, BM25, embeddings (cached in .cache/), hybrid ranking
 │   ├── calculator.js      Safe expression evaluator behind the `calculate` function tool

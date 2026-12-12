@@ -1,6 +1,6 @@
 // Big Data Analytics Chatbot — local server.
 //   GET  /api/config    -> topics, answer modes and which OpenAI features are enabled
-//   POST /api/chat      -> ask a question (Responses API + File Search/function calling + Moderation)
+//   POST /api/chat      -> ask a question (OpenAI Responses API or Google Gemini, with retrieval and tools)
 //   POST /api/feedback  -> thumbs up/down feedback, appended to data/feedback.jsonl
 
 import fs from "node:fs";
@@ -47,6 +47,8 @@ app.get("/api/config", (_req, res) => {
     topics: TOPICS.map(({ id, label }) => ({ id, label })),
     modes: Object.entries(MODES).map(([id, label]) => ({ id, label })),
     features: cfg.features,
+    provider: cfg.provider,
+    providerLabel: cfg.providerLabel,
     model: cfg.hasKey ? cfg.model : null,
     notes: loadIndex().N,
   });
@@ -86,9 +88,13 @@ app.listen(PORT, () => {
   console.log(`Big Data Analytics Chatbot running at http://localhost:${PORT}`);
   console.log(`  Course notes indexed: ${loadIndex().N} sections`);
   if (!loadIndex().N) console.warn("  WARNING: no course notes were loaded. Check that the notes/ folder contains the .md files.");
-  if (!cfg.hasKey) console.log("  OpenAI: OFF (offline mode). Set OPENAI_API_KEY in .env to enable the Responses API.");
-  else {
-    console.log(`  OpenAI model: ${cfg.model}`);
+  if (!cfg.hasKey) console.log("  AI: OFF (offline mode). Set OPENAI_API_KEY or GEMINI_API_KEY in .env to enable AI answers.");
+  else if (cfg.provider === "gemini") {
+    const builtins = cfg.features.codeInterpreter || cfg.features.webSearch;
+    console.log(`  AI provider: Google Gemini (${cfg.model})`);
+    console.log(`  Function calling: ${builtins ? "off (Gemini can't combine it with code execution / Google Search)" : "on"} | Embeddings: ${on(cfg.features.embeddings)} | Code execution: ${on(cfg.features.codeInterpreter)} | Google Search: ${on(cfg.features.webSearch)}`);
+  } else {
+    console.log(`  AI provider: OpenAI (${cfg.model})`);
     console.log(`  File Search: ${cfg.features.fileSearch ? "on (" + cfg.vectorStoreId + ")" : "off - using local keyword + embeddings retrieval"}`);
     console.log(`  Embeddings: ${on(cfg.features.embeddings)} | Moderation: ${on(cfg.features.moderation)} | Code Interpreter: ${on(cfg.features.codeInterpreter)} | Web search: ${on(cfg.features.webSearch)}`);
   }
