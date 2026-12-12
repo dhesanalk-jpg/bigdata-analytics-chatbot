@@ -5,6 +5,10 @@ import { detectTopic, detectMode } from "../lib/topics.js";
 import { searchNotes, loadIndex } from "../lib/retrieval.js";
 import { renderMarkdown, extractCodeBlocks } from "../public/js/markdown.js";
 import { chat } from "../lib/chat.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { parseNotesFile } from "../lib/retrieval.js";
 
 test("calculator evaluates HDFS sizing and rejects unsafe input", () => {
   assert.equal(calculate("ceil(700/128)*3").result, 18);
@@ -67,4 +71,14 @@ test("chat works offline without an API key", async () => {
   } finally {
     if (saved !== undefined) process.env.OPENAI_API_KEY = saved;
   }
+});
+
+test("notes with Windows (CRLF) line endings are parsed", () => {
+  const src = fs.readFileSync(new URL("../notes/02-hadoop-hdfs.md", import.meta.url), "utf8");
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "bda-")), "crlf.md");
+  fs.writeFileSync(file, "\uFEFF" + src.replace(/\n/g, "\r\n"));
+  const chunks = parseNotesFile(file);
+  assert.equal(chunks.length, src.split("\n## ").length - 1);
+  assert.equal(chunks[0].topic, "hadoop");
+  assert.ok(!chunks.some((c) => c.heading.includes("\r") || c.text.includes("\r")));
 });

@@ -85,6 +85,7 @@ app.listen(PORT, () => {
   const on = (b) => (b ? "on" : "off");
   console.log(`Big Data Analytics Chatbot running at http://localhost:${PORT}`);
   console.log(`  Course notes indexed: ${loadIndex().N} sections`);
+  if (!loadIndex().N) console.warn("  WARNING: no course notes were loaded. Check that the notes/ folder contains the .md files.");
   if (!cfg.hasKey) console.log("  OpenAI: OFF (offline mode). Set OPENAI_API_KEY in .env to enable the Responses API.");
   else {
     console.log(`  OpenAI model: ${cfg.model}`);
