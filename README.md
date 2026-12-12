@@ -1,0 +1,135 @@
+# 🐘 BDA Tutor: Big Data Analytics Chatbot
+
+A chatbot that helps students with **concept explanations, examples, practice and troubleshooting** in Big Data Analytics. It finds the relevant course notes **before** it answers, explains the answer step by step, and checks any calculations.
+
+## Problem statement
+
+Students need an easy way to get reliable, up-to-date help with Big Data concepts, examples, practice and troubleshooting. Searching through many sources by hand is slow and confusing. This chatbot gives them a chat interface and looks up the relevant information before it answers.
+
+## How the design maps to the implementation
+
+| Design column | Where it is implemented |
+|---|---|
+| **Searching strategy**: detect topic → find relevant notes/examples by keyword and semantic similarity → answer with a stepwise explanation → check code/calculations where suitable | `lib/topics.js` (topic and answer-mode detection) → `lib/retrieval.js` (BM25 keyword search plus OpenAI embedding similarity, or hosted File Search) → `lib/chat.js` (stepwise answer templates for each mode) → `calculate` function tool or Code Interpreter |
+| **Chatbot application**: concept explanations, examples, practice and troubleshooting | Four answer modes, each with its own response format (see `MODE_GUIDE` in `lib/chat.js`) |
+| **OpenAI tools**: Responses API, File Search, function calling, Moderation, optional web search and Code Interpreter, vision | All in `lib/chat.js`. Each optional tool is turned on by a switch in `.env`. Vision lets students attach a screenshot of an error. |
+| **Expected user interface**: chat window, subject/topic selector, code or question input, formatted answer, code block, example/output panel, regenerate and feedback controls | `public/`: topic sidebar, **Question / Code** input tabs, Markdown answers with highlighted, copyable code blocks, a right-hand **Examples / Sources / Checks / Details** panel, and **↻ Regenerate**, 👍 and 👎 (with comment) buttons |
+
+### OpenAI tool used in each phase
+
+1. **UI**: web chat interface (`public/`, no OpenAI).
+2. **Prompt and context**: **Responses API**. Instructions are built from the detected topic and answer mode. The conversation continues through `previous_response_id`.
+3. **Notes retrieval**: **File Search** if `OPENAI_VECTOR_STORE_ID` is set. Otherwise the app does its own retrieval with embeddings and keywords over `notes/*.md`, and the model can call the `search_course_notes` function to fetch more notes.
+4. **Code/calculation**: **Code Interpreter** if it is enabled. Otherwise the app's own `calculate` function (a safe arithmetic parser, called through **function calling**).
+5. **Safety**: **Moderation** (`omni-moderation-latest`) checks every question and attached image. Flagged requests are refused politely.
+6. **Response**: **Responses API**. The final Markdown answer comes back with citations, checks, tools used and the response ID.
+
+If no API key is set, the bot still works in **offline mode**. It answers directly from the course notes and still runs the calculator.
+
+## Run it
+
+Requires Node.js 18 or newer.
+
+```bash
+git clone https://github.com/dhesanalk-jpg/bigdata-analytics-chatbot.git
+```
+
+```bash
+cd bigdata-analytics-chatbot
+```
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and set `OPENAI_API_KEY=` (get a key at https://platform.openai.com/api-keys). Then start the server:
+
+```bash
+npm start
+```
+
+Open http://localhost:3000.
+
+### Optional: use OpenAI's hosted File Search
+
+Upload the notes to a vector store once:
+
+```bash
+npm run upload-notes
+```
+
+Put the printed ID into `.env` as `OPENAI_VECTOR_STORE_ID=vs_...` and restart. The model will then search the notes with the `file_search` tool.
+
+### Settings (`.env`)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENAI_API_KEY` | (empty) | Turns on AI answers. Without it the bot runs in offline course-notes mode. |
+| `OPENAI_MODEL` | `gpt-5.4-mini` | Model used by the Responses API |
+| `OPENAI_VECTOR_STORE_ID` | (empty) | Turns on hosted File Search |
+| `ENABLE_EMBEDDINGS` | `true` | Adds semantic similarity to local retrieval |
+| `ENABLE_MODERATION` | `true` | Runs a Moderation check on every question |
+| `ENABLE_CODE_INTERPRETER` | `false` | Lets the model run Python to check answers (extra cost) |
+| `ENABLE_WEB_SEARCH` | `false` | Lets the model search the web for up-to-date information (extra cost) |
+
+## Course notes (knowledge base)
+
+`notes/` holds 10 topic files with 82 sections: Fundamentals, Hadoop/HDFS/YARN, MapReduce, Spark, Hive/SQL, NoSQL/CAP, Streaming (Kafka/Flink), Data Warehousing/ETL, ML at scale, and Statistics/Visualisation. Each file has **Concept**, **Example**, **Practice** (with answers) and **Troubleshooting** sections.
+
+To add your own lecture notes, create another `notes/NN-name.md` file:
+
+```markdown
+---
+topic: spark
+title: My Spark lecture
+---
+
+## Concept: Something
+...
+## Example: Something
+...
+```
+
+`topic` must be one of: `fundamentals hadoop mapreduce spark hive nosql streaming warehousing ml statistics`. Restart the server to re-index, and run `npm run upload-notes` again if you use File Search.
+
+## Project structure
+
+```
+bigdata-analytics-chatbot/
+├── server.js              Express server: /api/config, /api/chat, /api/feedback
+├── lib/
+│   ├── chat.js            Pipeline: moderation → retrieval → Responses API tool loop → answer
+│   ├── topics.js          Topic catalogue, topic detection, answer-mode detection
+│   ├── retrieval.js       Notes chunking, BM25, embeddings (cached in .cache/), hybrid ranking
+│   ├── calculator.js      Safe expression evaluator behind the `calculate` function tool
+│   ├── offline.js         Answers from the notes when there is no key or the API fails
+│   └── config.js          Feature switches from the environment
+├── notes/                 Knowledge base (Markdown)
+├── public/                Chat UI (HTML/CSS/JS, no build step, no CDN)
+├── scripts/upload-notes.js  Creates/updates the OpenAI vector store for File Search
+└── test/core.test.js      Unit tests (npm test)
+```
+
+Feedback from 👍 and 👎 is saved to `data/feedback.jsonl`, so you can review weak answers and improve the notes.
+
+## API
+
+`POST /api/chat`
+
+```json
+{
+  "message": "Why does my Spark driver run out of memory?",
+  "code": "counts = rdd.groupByKey().collect()",
+  "codeLanguage": "python",
+  "topic": "spark",
+  "mode": "troubleshoot",
+  "previousResponseId": "resp_...",
+  "image": "data:image/png;base64,..."
+}
+```
+
+Only `message` or `code` is required. `topic` and `mode` are detected automatically when you leave them out. The response contains `answer` (Markdown), `topic`, `mode`, `sources`, `validations` (calculations and code runs), `tools`, `retrieval`, `responseId`, `model`, `moderation` and `offline`.

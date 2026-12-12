@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BDA Tutor — Big Data Analytics Chatbot</title>
+  <meta name="description" content="A chatbot for Big Data Analytics: concept explanations, worked examples, practice questions and troubleshooting.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐘</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🐘</span>
+      <div>
+        <h1>BDA Tutor</h1>
+        <p>Big Data Analytics Chatbot</p>
+      </div>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="top-actions">
+      <button type="button" class="btn ghost" id="togglePanel" aria-controls="panel" aria-expanded="false" aria-label="Examples and sources"><span class="long">Examples &amp; sources</span><span class="short" aria-hidden="true">📑</span></button>
+      <button type="button" class="btn" id="newChat" aria-label="New chat">+<span class="long"> New chat</span></button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Subject / topic selector -->
+    <aside class="sidebar" aria-label="Topic and answer type">
+      <section>
+        <h2>Topic</h2>
+        <div class="topic-list" id="topicList" role="radiogroup" aria-label="Topic"></div>
+      </section>
+      <section>
+        <h2>I want…</h2>
+        <div class="mode-list" id="modeList" role="radiogroup" aria-label="Answer type"></div>
+      </section>
+      <section>
+        <h2>Try asking</h2>
+        <div class="suggestions" id="suggestions"></div>
+      </section>
+    </aside>
+
+    <!-- Chat window -->
+    <main class="chat" aria-label="Chat">
+      <div class="messages" id="messages" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <h2>Hi! I'm your Big Data Analytics tutor 👋</h2>
+          <p>Ask me to <strong>explain a concept</strong>, show a <strong>worked example</strong>, give you <strong>practice questions</strong>, or <strong>troubleshoot</strong> an error or piece of code.</p>
+          <div class="welcome-grid">
+            <button type="button" class="welcome-card" data-q="Explain how HDFS stores a file and handles DataNode failure" data-mode="concept"><span>📘</span>Explain HDFS architecture</button>
+            <button type="button" class="welcome-card" data-q="Show a PySpark example that computes total revenue per region from a CSV" data-mode="example"><span>🧪</span>PySpark revenue example</button>
+            <button type="button" class="welcome-card" data-q="Give me practice questions on MapReduce" data-mode="practice"><span>📝</span>MapReduce practice</button>
+            <button type="button" class="welcome-card" data-q="My Spark job fails with Container killed by YARN for exceeding memory limits. How do I fix it?" data-mode="troubleshoot"><span>🛠️</span>Fix a Spark memory error</button>
+          </div>
+        </div>
+      </div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="composer-tabs" role="tablist" aria-label="Input type">
+          <button type="button" role="tab" class="tab active" id="tabQuestion" aria-selected="true" data-input="question">💬 Question</button>
+          <button type="button" role="tab" class="tab" id="tabCode" aria-selected="false" data-input="code">&lt;/&gt; Code</button>
+          <span class="chips" id="contextChips"></span>
+        </div>
+        <div class="code-area" id="codeArea" hidden>
+          <div class="code-area-head">
+            <label for="codeLang">Language</label>
+            <select id="codeLang">
+              <option value="python">Python / PySpark</option>
+              <option value="sql">SQL / HiveQL</option>
+              <option value="bash">Shell (HDFS/Kafka CLI)</option>
+              <option value="java">Java (MapReduce)</option>
+              <option value="scala">Scala</option>
+              <option value="javascript">JavaScript (MongoDB)</option>
+              <option value="text">Error log / other</option>
+            </select>
+          </div>
+          <textarea id="codeInput" class="mono" rows="5" spellcheck="false" placeholder="Paste your code or the error message / stack trace here…"></textarea>
+        </div>
+        <div class="input-row">
+          <label class="icon-btn" title="Attach a screenshot (error message, diagram…)">
+            <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <span aria-hidden="true">📎</span><span class="sr-only">Attach image</span>
+          </label>
+          <button type="button" class="icon-btn" id="micBtn" title="Speak your question" hidden><span aria-hidden="true">🎤</span><span class="sr-only">Voice input</span></button>
+          <textarea id="questionInput" rows="1" placeholder="Ask about Hadoop, Spark, Kafka, NoSQL, Hive, ML at scale…" aria-label="Your question"></textarea>
+          <button type="submit" class="send" id="sendBtn" aria-label="Send">➤</button>
+        </div>
+        <div class="attachment" id="attachment" hidden></div>
+        <p class="fineprint">Answers can be wrong — check important results. Enter to send, Shift+Enter for a new line.</p>
+      </form>
+    </main>
+
+    <!-- Example / output panel -->
+    <aside class="panel" id="panel" aria-label="Examples, sources and validation">
+      <div class="panel-tabs" role="tablist">
+        <button type="button" role="tab" class="ptab active" data-tab="examples">Examples</button>
+        <button type="button" role="tab" class="ptab" data-tab="sources">Sources <span class="count" id="countSources"></span></button>
+        <button type="button" role="tab" class="ptab" data-tab="checks">Checks <span class="count" id="countChecks"></span></button>
+        <button type="button" role="tab" class="ptab" data-tab="details">Details</button>
+      </div>
+      <div class="panel-body">
+        <div class="ptab-pane" data-pane="examples" id="paneExamples"><p class="empty">Code and expected output from the latest answer will appear here.</p></div>
+        <div class="ptab-pane" data-pane="sources" id="paneSources" hidden><p class="empty">The course notes used for the answer will appear here.</p></div>
+        <div class="ptab-pane" data-pane="checks" id="paneChecks" hidden><p class="empty">Calculations and code runs used to validate the answer will appear here.</p></div>
+        <div class="ptab-pane" data-pane="details" id="paneDetails" hidden><p class="empty">Topic detection, answer mode and the OpenAI tools used will appear here.</p></div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="feedbackDialog">
+    <form method="dialog" id="feedbackForm">
+      <h3>What was wrong with this answer?</h3>
+      <textarea id="feedbackComment" rows="4" placeholder="Optional: incorrect, unclear, off-topic, missing a step…"></textarea>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="feedbackCancel">Skip</button>
+        <button type="submit" class="btn">Send feedback</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
