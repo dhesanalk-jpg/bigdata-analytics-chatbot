@@ -38,6 +38,8 @@ OpenAI's API is pay-as-you-go. If you don't have API credit, you can run the sam
 | Safety | Moderation API | Gemini's built-in safety filters |
 | Vision | `input_image` | `inlineData` image parts |
 
+If Gemini answers fail with "Could not reach the Gemini API", run `npm run check-gemini`. It tests the connection from Node.js to Gemini step by step and times each one, without printing your key.
+
 Gemini won't combine your own functions with its built-in tools in one request. So when `ENABLE_CODE_INTERPRETER` or `ENABLE_WEB_SEARCH` is on, the Gemini version uses code execution and/or Google Search **instead of** the two functions.
 
 If your assignment requires OpenAI tools, check with your instructor before you submit the Gemini version.
