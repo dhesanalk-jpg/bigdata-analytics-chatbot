@@ -38,6 +38,8 @@ OpenAI's API is pay-as-you-go. If you don't have API credit, you can run the sam
 | Safety | Moderation API | Gemini's built-in safety filters |
 | Vision | `input_image` | `inlineData` image parts |
 
+On the free tier, the newest model is sometimes overloaded ("experiencing high demand"). When that happens, the chatbot automatically answers with the next model in `GEMINI_FALLBACK_MODELS` and skips the busy model for 5 minutes. The **Details** tab shows which model answered.
+
 If Gemini answers fail with "Could not reach the Gemini API", run `npm run check-gemini`. It tests the connection from Node.js to Gemini step by step and times each one, without printing your key.
 
 Gemini won't combine your own functions with its built-in tools in one request. So when `ENABLE_CODE_INTERPRETER` or `ENABLE_WEB_SEARCH` is on, the Gemini version uses code execution and/or Google Search **instead of** the two functions.
@@ -96,6 +98,7 @@ Put the printed ID into `.env` as `OPENAI_VECTOR_STORE_ID=vs_...` and restart. T
 | `OPENAI_MODEL` | `gpt-5.4-mini` | Model used by the Responses API |
 | `GEMINI_API_KEY` | (empty) | Uses Google Gemini for AI answers (free tier) |
 | `GEMINI_MODEL` | `gemini-flash-latest` | Gemini model (`gemini-flash-latest` always points to the newest Flash model) |
+| `GEMINI_FALLBACK_MODELS` | `gemini-2.5-flash,gemini-flash-lite-latest` | Backup Gemini models, used automatically while the main model is overloaded |
 | `AI_PROVIDER` | (empty) | `openai` or `gemini`, to choose when both keys are set |
 | `OPENAI_VECTOR_STORE_ID` | (empty) | Turns on hosted File Search |
 | `ENABLE_EMBEDDINGS` | `true` | Adds semantic similarity to local retrieval |

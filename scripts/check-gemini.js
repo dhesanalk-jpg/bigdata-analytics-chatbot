@@ -67,6 +67,17 @@ await step("4. Embeddings", `${base}/models/${encodeURIComponent(embedModel)}:ba
   requests: [{ model: `models/${embedModel}`, content: { parts: [{ text: "HDFS replication" }] } }],
 }, Number(process.env.CHECK_TIMEOUT_MS) || 20_000);
 
+// The chatbot switches to these when the main model is busy (see GEMINI_FALLBACK_MODELS).
+const fallbacks = (process.env.GEMINI_FALLBACK_MODELS ?? "gemini-2.5-flash,gemini-flash-lite-latest")
+  .split(",").map((m) => m.trim()).filter((m) => m && m !== model);
+let n = 5;
+for (const fb of fallbacks) {
+  await step(`${n++}. Backup model ${fb}`, `${base}/models/${encodeURIComponent(fb)}:generateContent`, {
+    contents: [{ role: "user", parts: [{ text: "What is ceil(700/128)*3? Use the calculate tool." }] }],
+    tools: [{ functionDeclarations: [{ name: "calculate", description: "Evaluate arithmetic", parameters: { type: "object", properties: { expression: { type: "string" } }, required: ["expression"] } }] }],
+  });
+}
+
 console.log("\nCopy everything above and send it to whoever is helping you (it does not contain your key).");
-if (list && !gen) console.log("Tip: step 1 worked but step 2 didn't — Google is reachable, so the model is slow or overloaded. Try GEMINI_MODEL=gemini-2.5-flash in .env.");
+if (list && !gen) console.log("Tip: step 1 worked but step 2 didn't — Google is reachable, so the model is slow or overloaded. If a backup model above shows ✓, set GEMINI_MODEL to it in .env.");
 if (!list) console.log("Tip: Node.js can't reach Google. On a college/office network, try another network (e.g. a phone hotspot) to confirm.");
