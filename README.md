@@ -106,6 +106,15 @@ Put the printed ID into `.env` as `OPENAI_VECTOR_STORE_ID=vs_...` and restart. T
 | `ENABLE_CODE_INTERPRETER` | `false` | Lets the model run Python to check answers (OpenAI Code Interpreter or Gemini code execution) |
 | `ENABLE_WEB_SEARCH` | `false` | Lets the model search the web for up-to-date information (OpenAI web search or Gemini Google Search) |
 
+## Download answers as PDF, Word or Excel
+
+Every answer has a **⬇ Download** button, and **⬇ Export chat** in the header saves the whole conversation:
+
+- **PDF** and **Word (.docx)**: the question, the formatted answer (headings, lists, tables, code, expected output), the calculation checks and the sources.
+- **Excel (.xlsx)**: an *Answers* sheet, plus a *Practice* sheet with questions and answers in columns, one sheet per table in the answers, and *Code*, *Sources* and *Checks* sheets. For example, ask *"Compare NoSQL database types in a table"*, then download it as Excel to get a real spreadsheet.
+
+The files are built on the server (`lib/export/`) with `pdfkit` (using the free DejaVu fonts, so symbols such as σ, → and ✓ print correctly), `docx` and `write-excel-file`.
+
 ## Course notes (knowledge base)
 
 `notes/` holds 10 topic files with 82 sections: Fundamentals, Hadoop/HDFS/YARN, MapReduce, Spark, Hive/SQL, NoSQL/CAP, Streaming (Kafka/Flink), Data Warehousing/ETL, ML at scale, and Statistics/Visualisation. Each file has **Concept**, **Example**, **Practice** (with answers) and **Troubleshooting** sections.
@@ -130,7 +139,7 @@ title: My Spark lecture
 
 ```
 bigdata-analytics-chatbot/
-├── server.js              Express server: /api/config, /api/chat, /api/feedback
+├── server.js              Express server: /api/config, /api/chat, /api/export, /api/feedback
 ├── lib/
 │   ├── chat.js            Pipeline: moderation → retrieval → Responses API tool loop → answer
 │   ├── gemini.js          The same pipeline on Google Gemini (function calling, code execution, Google Search)
@@ -138,6 +147,7 @@ bigdata-analytics-chatbot/
 │   ├── retrieval.js       Notes chunking, BM25, embeddings (cached in .cache/), hybrid ranking
 │   ├── calculator.js      Safe expression evaluator behind the `calculate` function tool
 │   ├── offline.js         Answers from the notes when there is no key or the API fails
+│   ├── export/            Download answers as PDF, Word (.docx) or Excel (.xlsx)
 │   └── config.js          Feature switches from the environment
 ├── notes/                 Knowledge base (Markdown)
 ├── public/                Chat UI (HTML/CSS/JS, no build step, no CDN)

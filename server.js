@@ -1,6 +1,7 @@
 // Big Data Analytics Chatbot — local server.
 //   GET  /api/config    -> topics, answer modes and which OpenAI features are enabled
 //   POST /api/chat      -> ask a question (OpenAI Responses API or Google Gemini, with retrieval and tools)
+//   POST /api/export    -> download answers as PDF, Word (.docx) or Excel (.xlsx)
 //   POST /api/feedback  -> thumbs up/down feedback, appended to data/feedback.jsonl
 
 import fs from "node:fs";
@@ -22,6 +23,7 @@ const { chat } = await import("./lib/chat.js");
 const { getConfig } = await import("./lib/config.js");
 const { TOPICS, MODES } = await import("./lib/topics.js");
 const { loadIndex } = await import("./lib/retrieval.js");
+const { exportAnswers } = await import("./lib/export/index.js");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -62,6 +64,23 @@ app.post("/api/chat", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Something went wrong while answering. Please try again." });
+  }
+});
+
+// Download answers as PDF, Word or Excel.
+app.post("/api/export", async (req, res) => {
+  try {
+    const r = await exportAnswers(req.body);
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    res.set({
+      "Content-Type": r.mime,
+      "Content-Disposition": `attachment; filename="${r.filename}"`,
+      "Cache-Control": "no-store",
+    });
+    res.send(r.buffer);
+  } catch (err) {
+    console.error("Export failed:", err);
+    res.status(500).json({ error: "Could not create the file. Please try again." });
   }
 });
 

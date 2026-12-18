@@ -16,7 +16,12 @@
   },
   "license": "MIT",
   "dependencies": {
+    "dejavu-fonts-ttf": "^2.37.3",
+    "docx": "^9.17.0",
     "express": "^5.3.0",
-    "openai": "^7.74.0"
+    "fontkit": "^3.1.1",
+    "openai": "^7.74.0",
+    "pdfkit": "^0.21.0",
+    "write-excel-file": "^4.1.18"
   }
 }

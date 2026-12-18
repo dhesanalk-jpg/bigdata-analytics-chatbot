@@ -159,6 +159,10 @@ function bindComposer() {
     ask(b.dataset.q);
   }));
   $("#newChat").addEventListener("click", newChat);
+  $("#exportChat").addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleMenu($("#exportChat").parentElement, $("#exportChat"), (fmt) => download(fmt, state.turns));
+  });
 }
 
 function setInput(kind) {
@@ -232,6 +236,7 @@ function newChat() {
   const w = $("#welcome");
   if (w) w.hidden = false;
   renderPanel(null);
+  updateExportButton();
   $("#questionInput").focus();
 }
 
@@ -285,6 +290,7 @@ async function run(turn) {
     if (data.responseId) state.thread = data.responseId;
     renderAnswer(turn);
     selectTurn(turn);
+    updateExportButton();
   } catch (err) {
     turn.bubble.innerHTML = "";
     turn.bubble.append(el("p", { class: "error-text" }, `⚠️ ${escapeHtml(err.message || "Network error")}`));
@@ -365,7 +371,12 @@ function renderAnswer(turn) {
   const down = el("button", { type: "button", class: "act", "aria-label": "Not helpful", title: "Not helpful", onclick: () => feedback(turn, "down", up, down) }, "👎");
   const show = el("button", { type: "button", class: "act", onclick: () => { selectTurn(turn); openPanel(); } }, "Examples & sources");
   if (d.blocked) turn.regen.hidden = true;
-  actions.append(turn.regen, copy, up, down, el("span", { class: "spacer" }), show);
+  const dl = el("div", { class: "dl-wrap" });
+  const dlBtn = el("button", { type: "button", class: "act", "aria-haspopup": "menu", "aria-expanded": "false", title: "Download this answer" }, "⬇ Download");
+  dlBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(dl, dlBtn, (fmt) => download(fmt, [turn])); });
+  dl.append(dlBtn);
+  if (d.blocked) dl.hidden = true;
+  actions.append(turn.regen, copy, dl, up, down, el("span", { class: "spacer" }), show);
   if (d.offline && d.error) actions.append(el("span", { class: "note", title: d.error }, "API error — see tooltip"));
   b.append(actions);
 }
@@ -382,6 +393,80 @@ function bindAnswer(root, turn) {
     const card = document.querySelector(`#paneSources [data-n="${c.dataset.cite}"]`);
     if (card) { card.scrollIntoView({ block: "nearest", behavior: "smooth" }); card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); }
   }));
+}
+
+/* ---------- Download answers as PDF / Word / Excel ---------- */
+
+const FORMATS = [
+  { id: "pdf", label: "PDF document", icon: "📄" },
+  { id: "docx", label: "Word document", icon: "📝" },
+  { id: "xlsx", label: "Excel spreadsheet", icon: "📊" },
+];
+
+function closeMenus() {
+  document.querySelectorAll(".dl-menu").forEach((m) => m.remove());
+  document.querySelectorAll('[aria-haspopup="menu"]').forEach((b) => b.setAttribute("aria-expanded", "false"));
+}
+document.addEventListener("click", closeMenus);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
+
+function toggleMenu(wrap, button, onPick) {
+  const open = wrap.querySelector(".dl-menu");
+  closeMenus();
+  if (open) return;
+  const menu = el("div", { class: "dl-menu", role: "menu" });
+  for (const f of FORMATS) {
+    menu.append(el("button", { type: "button", role: "menuitem", onclick: (e) => { e.stopPropagation(); closeMenus(); onPick(f.id); } },
+      `<span aria-hidden="true">${f.icon}</span> ${f.label}`));
+  }
+  wrap.append(menu);
+  button.setAttribute("aria-expanded", "true");
+  menu.querySelector("button").focus();
+}
+
+function exportItem(turn) {
+  const d = turn.result;
+  return {
+    question: turn.message, code: turn.code, codeLanguage: turn.codeLanguage, answer: d.answer,
+    topic: d.topic?.label, mode: d.mode?.label, model: d.model || (d.offline ? "course notes (offline)" : ""),
+    sources: (d.sources || []).map(({ n, title, doc, url, score }) => ({ n, title, doc, url, score })),
+    validations: (d.validations || []).map(({ type, expression, formatted, error, code, logs }) => ({ type, expression, formatted: formatted != null ? String(formatted) : "", error, code, logs })),
+  };
+}
+
+async function download(format, turns) {
+  const items = turns.filter((t) => t.result && !t.result.blocked).map(exportItem);
+  if (!items.length) return;
+  const label = FORMATS.find((f) => f.id === format).label;
+  toast(`Creating ${label}…`);
+  try {
+    const res = await fetch("api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ format, items }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Server error (${res.status})`);
+    const blob = await res.blob();
+    const name = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || `bda-tutor.${format}`;
+    const a = el("a", { href: URL.createObjectURL(blob), download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    toast(`Downloaded ${name}`);
+  } catch (err) {
+    toast(`Download failed: ${err.message || "network error"}`, true);
+  }
+}
+
+let toastTimer = null;
+function toast(msg, isError = false) {
+  let t = $("#toast");
+  if (!t) { t = el("div", { id: "toast", role: "status", "aria-live": "polite" }); document.body.append(t); }
+  t.textContent = msg;
+  t.className = isError ? "show error" : "show";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.className = ""), isError ? 6000 : 2500);
+}
+
+function updateExportButton() {
+  $("#exportChat").disabled = !state.turns.some((t) => t.result && !t.result.blocked);
 }
 
 function regenerate(turn) {

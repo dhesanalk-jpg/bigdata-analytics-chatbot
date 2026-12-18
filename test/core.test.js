@@ -82,3 +82,20 @@ test("notes with Windows (CRLF) line endings are parsed", () => {
   assert.equal(chunks[0].topic, "hadoop");
   assert.ok(!chunks.some((c) => c.heading.includes("\r") || c.text.includes("\r")));
 });
+
+test("answers export to PDF, Word and Excel", async () => {
+  const { exportAnswers } = await import("../lib/export/index.js");
+  const { parseMarkdown, extractPractice } = await import("../lib/export/blocks.js");
+  const answer = "## Title\nText with σ → ✓ 🐘\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n### Questions\n1. Q one?\n\n### Answers\n1. A one.\n\n```python\nprint(1)\n```";
+  const item = { question: "Test question", answer, sources: [{ n: 1, title: "Note" }], validations: [{ type: "calculation", expression: "1+1", formatted: "2" }] };
+  const signatures = { pdf: "%PDF", docx: "PK", xlsx: "PK" };
+  for (const [format, sig] of Object.entries(signatures)) {
+    const r = await exportAnswers({ format, items: [item] });
+    assert.equal(r.status, 200, format);
+    assert.equal(r.buffer.subarray(0, sig.length).toString("latin1"), sig, format);
+    assert.ok(r.filename.endsWith(`.${format}`));
+  }
+  assert.deepEqual(extractPractice(parseMarkdown(answer)), [{ n: 1, question: "Q one?", answer: "A one." }]);
+  assert.equal((await exportAnswers({ format: "exe", items: [item] })).status, 400);
+  assert.equal((await exportAnswers({ format: "pdf", items: [] })).status, 400);
+});
