@@ -174,3 +174,16 @@ Feedback from 👍 and 👎 is saved to `data/feedback.jsonl`, so you can review
 ```
 
 Only `message` or `code` is required. `topic` and `mode` are detected automatically when you leave them out. The response contains `answer` (Markdown), `topic`, `mode`, `sources`, `validations` (calculations and code runs), `tools`, `retrieval`, `responseId`, `model`, `moderation` and `offline`.
+
+## Project report (VTU format)
+
+`docs/report/` holds a VTU-style mini-project report for this chatbot
+(`BDA-Tutor-Project-Report.pdf` and an editable `.docx`).
+
+1. Put your names, USNs, guide, HOD, principal and college in `docs/report/details.json`
+   (placeholders are in `[square brackets]` and show up highlighted in yellow).
+2. Optionally save your college logo as a PNG and set `"collegeLogo": "img/college-logo.png"`.
+3. Run `npm run report`. The PDF and the contents-page numbers need LibreOffice (`soffice`) and
+   `pdftotext`; without them only the Word file is written (update the page numbers in Word).
+
+The evaluation numbers in Chapter 5 come from `node docs/report/evaluate.js`.

@@ -1,0 +1,25 @@
+{
+  "_comment": "Fill in your own details, then run: npm run report. Anything in [square brackets] is a placeholder and is highlighted yellow in the report.",
+  "projectTitle": "BDA TUTOR – BIG DATA ANALYTICS CHATBOT",
+  "reportType": "Mini Project Report",
+  "branch": "[Your Branch, e.g. Information Science and Engineering]",
+  "branchShort": "[ISE]",
+  "students": [
+    { "name": "[Student Name 1]", "usn": "[USN 1]" },
+    { "name": "[Student Name 2]", "usn": "[USN 2]" },
+    { "name": "[Student Name 3]", "usn": "[USN 3]" },
+    { "name": "[Student Name 4]", "usn": "[USN 4]" }
+  ],
+  "guides": [
+    { "name": "[Guide Name]", "designation": "[Assistant Professor]" }
+  ],
+  "hod": { "name": "[HOD Name]", "designation": "[Professor & Head, Dept. of ISE]" },
+  "principal": "[Principal Name]",
+  "college": "[COLLEGE NAME]",
+  "collegeShort": "[College short name]",
+  "collegeAddress": "[College address, City – PIN code]",
+  "semester": "[5th]",
+  "academicYear": "2026-2027",
+  "collegeLogo": "",
+  "management": "[Founder / Chairman name]"
+}
