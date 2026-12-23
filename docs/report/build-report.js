@@ -1,6 +1,7 @@
 // Builds the VTU-style project report: docs/report/BDA-Tutor-Project-Report.docx (and .pdf when
 // LibreOffice is installed). Edit docs/report/details.json for names, USNs, guide and college.
-// Run: npm run report
+// Run: npm run report            (concise version, about 10 pages of chapters)
+//      npm run report -- --full  (long version)
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -11,11 +12,13 @@ import {
   PageBorderOffsetFrom, PageBreak, PageNumber, Paragraph, Table, TableCell, TableRow, TextRun,
   VerticalAlign, WidthType, TableLayoutType,
 } from "docx";
-import { ABSTRACT, KEYWORDS, CHAPTERS, REFERENCES } from "./content.js";
+// Default: the concise report (content-short.js). With --full: the long version (content.js).
+const FULL = process.argv.includes("--full");
+const { ABSTRACT, KEYWORDS, CHAPTERS, REFERENCES } = await import(FULL ? "./content.js" : "./content-short.js");
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const D = JSON.parse(fs.readFileSync(path.join(dir, "details.json"), "utf8"));
-const OUT = path.join(dir, "BDA-Tutor-Project-Report");
+const OUT = path.join(dir, FULL ? "BDA-Tutor-Project-Report-Full" : "BDA-Tutor-Project-Report");
 const FONT = "Times New Roman";
 const CYAN = "00A0E0";
 const TEXT_WIDTH_PX = 590; // A4 minus margins, at 96 dpi
@@ -38,7 +41,7 @@ function runs(text, o = {}) {
 const P = (text, o = {}) => new Paragraph({
   children: runs(text, o),
   alignment: o.align ?? AlignmentType.JUSTIFIED,
-  spacing: { line: o.line ?? 360, before: o.before ?? 0, after: o.after ?? 120 },
+  spacing: { line: o.line ?? (FULL ? 360 : 300), before: o.before ?? 0, after: o.after ?? (FULL ? 120 : 80) },
   indent: o.indent,
   keepNext: o.keepNext,
   pageBreakBefore: o.pageBreakBefore,
@@ -219,8 +222,10 @@ const tables = [];
 function chapterBody(ch) {
   let fig = 0, tab = 0;
   const out = [
-    P(`CHAPTER ${ch.n}`, { size: 32, bold: true, align: AlignmentType.LEFT, after: 120, keepNext: true }),
-    C(ch.title, { size: 32, bold: true, after: 360, keepNext: true }),
+    ...(FULL ? [
+      P(`CHAPTER ${ch.n}`, { size: 32, bold: true, align: AlignmentType.LEFT, after: 120, keepNext: true }),
+      C(ch.title, { size: 32, bold: true, after: 360, keepNext: true }),
+    ] : [C(`CHAPTER ${ch.n}: ${ch.title}`, { size: 28, bold: true, before: ch.n === 1 ? 0 : 240, after: 160, keepNext: true })]),
   ];
   for (const b of ch.blocks) {
     const [kind] = b;
@@ -237,7 +242,7 @@ function chapterBody(ch) {
       fig++;
       const num = `${ch.n}.${fig}`;
       const isShot = b[1].startsWith("ui-");
-      out.push(image(path.join(dir, "img", b[1]), isShot ? TEXT_WIDTH_PX : TEXT_WIDTH_PX - 10));
+      out.push(image(path.join(dir, "img", b[1]), b[3] ?? (isShot ? TEXT_WIDTH_PX : TEXT_WIDTH_PX - 10)));
       out.push(C(`Fig. ${num} ${b[2]}`, { size: 22, after: 240 }));
       figures.push({ num, caption: b[2] });
     } else if (kind === "table") {
@@ -255,34 +260,69 @@ const chapterSections = CHAPTERS.map((ch) => ({ ch, body: chapterBody(ch) }));
 
 function referencesBody() {
   return [
-    P("REFERENCES", { size: 32, bold: true, align: AlignmentType.LEFT, after: 300 }),
-    ...REFERENCES.map((r, i) => P(`[${i + 1}]\t${r}`, { indent: { left: 600, hanging: 600 }, align: AlignmentType.LEFT, after: 140 })),
+    P("REFERENCES", { size: FULL ? 32 : 28, bold: true, align: FULL ? AlignmentType.LEFT : AlignmentType.CENTER, before: FULL ? 0 : 240, after: FULL ? 300 : 160, keepNext: true }),
+    ...REFERENCES.map((r, i) => P(`[${i + 1}]\t${r}`, { indent: { left: 600, hanging: 600 }, align: AlignmentType.LEFT, after: FULL ? 140 : 40, ...(FULL ? {} : { size: 22, line: 252 }) })),
   ];
 }
 
 // ---------- contents pages (page numbers filled in by a second pass) ----------
 function contents(pages = {}) {
   const pg = (k) => String(pages[k] ?? "");
-  const rows = [["Chapter No.", "Contents", "Page No."], ["", "Abstract", pg("abstract")], ["", "List of Figures", pg("lof")], ["", "List of Tables", pg("lot")]];
+  const rows = [["Chapter No.", "Contents", "Page No."], ["", "Abstract", pg("abstract")]];
+  if (FULL) rows.push(["", "List of Figures", pg("lof")], ["", "List of Tables", pg("lot")]);
   for (const { ch } of chapterSections) {
     rows.push([String(ch.n), `**${ch.title.replace(/\b(\w)(\w*)/g, (m, a, b) => a + b.toLowerCase()).replace(/\bAnd\b/g, "and")}**`, pg(`ch${ch.n}`)]);
-    for (const [kind, text] of ch.blocks) if (kind === "h" && /^\d+\.\d+ /.test(text)) rows.push(["", `      ${text}`, pg(`h:${text}`)]);
+    if (FULL) for (const [kind, text] of ch.blocks) if (kind === "h" && /^\d+\.\d+ /.test(text)) rows.push(["", `      ${text}`, pg(`h:${text}`)]);
   }
   rows.push(["", "**References**", pg("refs")]);
   const center = [AlignmentType.CENTER, AlignmentType.LEFT, AlignmentType.CENTER];
   return [
     C("TABLE OF CONTENTS", { size: 30, bold: true, after: 240 }),
     table(rows, [16, 68, 16], { size: 22, align: center }),
-    pageBreak(),
-    C("LIST OF FIGURES", { size: 30, bold: true, after: 240 }),
-    table([["Fig. No.", "Title", "Page No."], ...figures.map((f) => [f.num, f.caption, pg(`fig:${f.num}`)])], [16, 68, 16], { size: 22, align: center }),
-    ...blank(1),
-    C("LIST OF TABLES", { size: 30, bold: true, after: 240, before: 240 }),
-    table([["Table No.", "Title", "Page No."], ...tables.map((t) => [t.num, t.caption, pg(`tab:${t.num}`)])], [16, 68, 16], { size: 22, align: center }),
+    ...(FULL ? [] : [
+      C("LIST OF FIGURES AND TABLES", { size: 26, bold: true, before: 360, after: 200 }),
+      table([["No.", "Title", "Page No."], ...figures.map((f) => [`Fig. ${f.num}`, f.caption, pg(`fig:${f.num}`)]),
+        ...tables.map((t) => [`Table ${t.num}`, t.caption, pg(`tab:${t.num}`)])], [16, 68, 16], { size: 22, align: center }),
+    ]),
+    ...(FULL ? [
+      pageBreak(),
+      C("LIST OF FIGURES", { size: 30, bold: true, after: 240 }),
+      table([["Fig. No.", "Title", "Page No."], ...figures.map((f) => [f.num, f.caption, pg(`fig:${f.num}`)])], [16, 68, 16], { size: 22, align: center }),
+      ...blank(1),
+      C("LIST OF TABLES", { size: 30, bold: true, after: 240, before: 240 }),
+      table([["Table No.", "Title", "Page No."], ...tables.map((t) => [t.num, t.caption, pg(`tab:${t.num}`)])], [16, 68, 16], { size: 22, align: center }),
+    ] : []),
+  ];
+}
+
+// Concise version: a short acknowledgement and the abstract share one page.
+function ackAndAbstract() {
+  return [
+    C("ACKNOWLEDGEMENT", { size: 28, bold: true, color: CYAN, after: 160 }),
+    P(`We sincerely thank the management of **${D.college}**, our Principal **${D.principal}**, and **${D.hod.name}**, ${D.hod.designation}, for their support and facilities. We are deeply grateful to our guide${D.guides.length > 1 ? "s" : ""} **${guideNames.join("** and **")}** for valuable guidance throughout this project, and to all the staff of the ${dept}, our parents and friends for their encouragement.`),
+    P(`— ${D.students.map((s) => s.name).join(", ")}`, { align: AlignmentType.RIGHT, italics: true, after: 240 }),
+    C("ABSTRACT", { size: 28, bold: true, after: 160 }),
+    ...ABSTRACT.map((t) => P(t, { after: 100 })),
+    P(`**Keywords:** ${KEYWORDS}`),
   ];
 }
 
 function buildDoc(pages) {
+  if (!FULL) {
+    return new Document({
+      creator: "BDA Tutor project team",
+      title: `${D.projectTitle} – Project Report`,
+      styles: { default: { document: { run: { font: FONT, size: 24 } } } },
+      sections: [
+        section(titlePage()),
+        section(certificate()),
+        section(declaration()),
+        section(ackAndAbstract()),
+        section(contents(pages)),
+        section([...chapterSections.flatMap(({ body }) => body), ...referencesBody()], D.projectTitle),
+      ],
+    });
+  }
   return new Document({
     creator: "BDA Tutor project team",
     title: `${D.projectTitle} – Project Report`,
@@ -309,10 +349,10 @@ function findPages(pdf) {
     return undefined;
   };
   const norm = (s) => s.replace(/\*\*/g, "").replace(/\s+/g, " ");
-  const contentsEnd = firstAfter("LIST OF TABLES") ?? 0;
+  const contentsEnd = firstAfter(FULL ? "LIST OF TABLES" : "LIST OF FIGURES AND TABLES") ?? 0;
   const pages = {
     abstract: firstAfter("ABSTRACT Big Data") ?? firstAfter("ABSTRACT"),
-    lof: firstAfter("LIST OF FIGURES"), lot: firstAfter("LIST OF TABLES"),
+    ...(FULL ? { lof: firstAfter("LIST OF FIGURES"), lot: firstAfter("LIST OF TABLES") } : {}),
     refs: firstAfter("REFERENCES [1]", contentsEnd) ?? firstAfter("REFERENCES", contentsEnd),
   };
   for (const { ch } of chapterSections) {
