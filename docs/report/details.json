@@ -1,25 +1,23 @@
 {
-  "_comment": "Fill in your own details, then run: npm run report. Anything in [square brackets] is a placeholder and is highlighted yellow in the report.",
+  "_comment": "Edit these details, then run: npm run report. Anything in [square brackets] is a placeholder and is highlighted yellow in the report.",
   "projectTitle": "BDA TUTOR – BIG DATA ANALYTICS CHATBOT",
-  "reportType": "Mini Project Report",
-  "branch": "[Your Branch, e.g. Information Science and Engineering]",
-  "branchShort": "[ISE]",
+  "projectKind": "AI Project",
+  "branch": "Information Science and Engineering",
+  "branchShort": "ISE",
   "students": [
-    { "name": "[Student Name 1]", "usn": "[USN 1]" },
-    { "name": "[Student Name 2]", "usn": "[USN 2]" },
-    { "name": "[Student Name 3]", "usn": "[USN 3]" },
-    { "name": "[Student Name 4]", "usn": "[USN 4]" }
+    { "name": "Dhesana Laksha K", "usn": "1OX24IS033" }
   ],
   "guides": [
-    { "name": "[Guide Name]", "designation": "[Assistant Professor]" }
+    { "name": "Prof. Visalini S", "designation": "" }
   ],
-  "hod": { "name": "[HOD Name]", "designation": "[Professor & Head, Dept. of ISE]" },
-  "principal": "[Principal Name]",
-  "college": "[COLLEGE NAME]",
-  "collegeShort": "[College short name]",
-  "collegeAddress": "[College address, City – PIN code]",
-  "semester": "[5th]",
+  "hod": { "name": "Dr. R Kanagavalli", "designation": "Prof. & Head, Dept. of ISE" },
+  "principal": "Dr. Rakesh S. G.",
+  "college": "THE OXFORD COLLEGE OF ENGINEERING",
+  "collegeName": "The Oxford College of Engineering, Bengaluru",
+  "collegeShort": "TOCE",
+  "collegeAddress": "Hosur Road, Bommanahalli, Bengaluru-560068",
+  "semester": "5th",
   "academicYear": "2026-2027",
-  "collegeLogo": "",
-  "management": "[Founder / Chairman name]"
+  "collegeLogo": "img/college-logo.png",
+  "management": "the founder chairman late Sri S. Narasa Raju and our chairman Dr. S.N.V.L. Narasimha Raju"
 }

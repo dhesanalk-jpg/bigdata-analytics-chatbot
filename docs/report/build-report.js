@@ -134,6 +134,15 @@ const studentsInline = D.students.map((s) => `${s.name} (${s.usn})`).join(", ");
 const studentNames = D.students.map((s) => s.name).join(", ");
 const guideNames = D.guides.map((g) => g.name);
 const dept = `Department of ${D.branch}`;
+const deptShort = `Department of ${D.branchShort ?? D.branch}, ${D.collegeShort}`;
+const KIND = D.projectKind || "Mini Project";
+const collegeName = D.collegeName || D.college;
+// Wording for one student or a team.
+const ONE = D.students.length === 1;
+const W = ONE
+  ? { we: "I", We: "I", us: "me", our: "my", Our: "My", students: "student", am: "am" }
+  : { we: "we", We: "We", us: "us", our: "our", Our: "Our", students: "students", am: "are" };
+const guidesLine = guideNames.length > 1 ? `guides **${guideNames.join("** and **")}**` : `guide **${guideNames[0]}**`;
 
 function titlePage() {
   return [
@@ -141,14 +150,14 @@ function titlePage() {
     C("VISVESVARAYA TECHNOLOGICAL UNIVERSITY", { size: 30, bold: true, italics: true }),
     C("JnanaSangama, Belagavi-590018.", { size: 24, bold: true, italics: true }),
     image(path.join(dir, "img/vtu-logo.png"), 100),
-    C("Mini Project Report on", { size: 26, before: 120 }),
+    C(`${KIND} Report on`, { size: 26, before: 120 }),
     C(`“${D.projectTitle}”`, { size: 28, bold: true, italics: true, color: CYAN }),
     C("Submitted in the partial fulfillment of the requirement for the award of degree of Bachelor of Engineering in", { size: 22, bold: true, italics: true, before: 60 }),
     C(D.branch, { size: 26, bold: true, italics: true, color: CYAN, before: 120 }),
     C("By", { bold: true, before: 60 }),
-    ...D.students.map((s) => C(`${s.name} (${s.usn})`, { size: 22, bold: true, after: 20, line: 276 })),
+    ...D.students.map((s) => C(`${s.name} (${s.usn})`, { size: 24, bold: true, after: 20, line: 276 })),
     C("Under the guidance of", { size: 26, bold: true, italics: true, color: CYAN, before: 160 }),
-    ...D.guides.flatMap((g) => [C(g.name, { after: 20 }), C(g.designation, { size: 22, after: 20 })]),
+    ...D.guides.flatMap((g) => [C(g.name, { after: 20 }), ...(g.designation ? [C(g.designation, { size: 22, after: 20 })] : [])]),
     C(dept, { size: 22 }),
     collegeLogo(),
     C(dept, { size: 22, bold: true, italics: true, before: 120, after: 20 }),
@@ -168,14 +177,15 @@ function collegeHeader() {
   ];
 }
 function certificate() {
+  const guideDesig = D.guides.map((g) => g.designation).find(Boolean);
   const sig = [
     [guideNames.join("\n"), D.hod.name, D.principal],
-    [D.guides.map((g) => g.designation)[0] + `\n${dept}`, D.hod.designation + `\n${D.collegeShort}`, `Principal\n${D.collegeShort}`],
+    [[guideDesig, deptShort].filter(Boolean).join("\n"), `${D.hod.designation}\n${D.collegeShort}`, `Principal\n${D.collegeShort}`],
   ];
   return [
     ...collegeHeader(),
     C("CERTIFICATE", { size: 32, bold: true, italics: true, color: CYAN, before: 300, after: 300 }),
-    P(`Certified that the Mini Project work entitled “**${D.projectTitle}**” carried out by **${studentsInline}**, bonafide students of **${D.college}**, in partial fulfillment for the award of the Degree of Bachelor of Engineering in ${D.branch} of the Visvesvaraya Technological University, Belagavi, during the year ${D.academicYear}. It is certified that all corrections/suggestions indicated for the internal assessment have been incorporated in the report deposited in the departmental library. The Mini Project report has been approved as it satisfies the academic requirements in respect of the Mini Project work prescribed for the said Degree.`, { line: 400 }),
+    P(`Certified that the ${KIND} work entitled “**${D.projectTitle}**” carried out by **${studentsInline}**, bonafide ${W.students} of **${collegeName}**, in partial fulfillment for the award of the Degree of Bachelor of Engineering in ${D.branch} of the Visvesvaraya Technological University, Belagavi, during the year ${D.academicYear}. It is certified that all corrections/suggestions indicated for the assessment have been incorporated in the report deposited in the departmental library. The ${KIND} report has been approved as it satisfies the academic requirements in respect of the ${KIND} work prescribed for the said Degree.`, { line: 400 }),
     ...blank(4),
     table(sig, [36, 34, 30], { header: false, borders: false, size: 22, align: [AlignmentType.CENTER, AlignmentType.CENTER, AlignmentType.CENTER] }),
   ];
@@ -184,7 +194,7 @@ function declaration() {
   return [
     ...collegeHeader(),
     C("DECLARATION", { size: 32, bold: true, italics: true, color: CYAN, before: 300, after: 300 }),
-    P(`We, **${studentNames}**, students of ${D.semester} Semester B.E., ${dept}, **${D.college}**, declare that the Mini Project work entitled “**${D.projectTitle}**” has been carried out by us and submitted in partial fulfillment of the course requirements for the award of the degree of Bachelor of Engineering in ${D.branch} of **Visvesvaraya Technological University, Belagavi** during the academic year **${D.academicYear}**. Further, the matter embodied in this report has not been submitted previously by anybody for the award of any degree or diploma to any other university.`, { line: 400 }),
+    P(`${W.We}, **${studentNames}**, ${W.students} of ${D.semester} Semester B.E., ${dept}, **${collegeName}**, declare that the ${KIND} work entitled “**${D.projectTitle}**” has been carried out by ${W.us} and submitted in partial fulfillment of the course requirements for the award of the degree of Bachelor of Engineering in ${D.branch} of **Visvesvaraya Technological University, Belagavi** during the academic year **${D.academicYear}**. Further, the matter embodied in this report has not been submitted previously by anybody for the award of any degree or diploma to any other university.`, { line: 400 }),
     ...blank(3),
     table([["Name", "USN", "Signature"], ...D.students.map((s) => [s.name, s.usn, ""])], [40, 30, 30],
       { borders: false, size: 24, align: [AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.CENTER] }),
@@ -192,12 +202,12 @@ function declaration() {
 }
 function acknowledgement() {
   const paras = [
-    `The satisfaction and euphoria that accompany the successful completion of any task would be incomplete without mentioning the people who made it possible, whose constant guidance and encouragement crowned our efforts with success.`,
-    `We express our sincere gratitude to ${D.management} and the management of **${D.college}** for providing us with the facilities and environment needed to carry out this project.`,
-    `We are thankful to our Principal, **${D.principal}**, for the support and encouragement given to us during the course of this work.`,
-    `We are grateful to **${D.hod.name}**, ${D.hod.designation}, for providing the necessary facilities and for constant encouragement.`,
-    `We express our deep sense of gratitude to our guide${D.guides.length > 1 ? "s" : ""}, **${guideNames.join("** and **")}**, ${dept}, for valuable guidance, suggestions and support throughout the project.`,
-    `We also thank all the teaching and non-teaching staff of the ${dept} for their help, and our parents and friends for their constant support and encouragement.`,
+    `The satisfaction and euphoria that accompany the successful completion of any task would be incomplete without mentioning the people who made it possible, whose constant guidance and encouragement crowned ${W.our} efforts with success.`,
+    `${W.We} express ${W.our} sincere gratitude to ${D.management} and the management of **${collegeName}** for providing ${W.us} with the facilities and environment needed to carry out this project.`,
+    `${W.We} ${W.am} thankful to ${W.our} Principal, **${D.principal}**, for the support and encouragement given to ${W.us} during the course of this work.`,
+    `${W.We} ${W.am} grateful to **${D.hod.name}**, ${D.hod.designation}, for providing the necessary facilities and for constant encouragement.`,
+    `${W.We} express ${W.our} deep sense of gratitude to ${W.our} ${guidesLine}, ${dept}, for valuable guidance, suggestions and support throughout the project.`,
+    `${W.We} also thank all the teaching and non-teaching staff of the ${dept} for their help, and ${W.our} parents and friends for their constant support and encouragement.`,
   ];
   return [
     ...blank(1),
@@ -299,8 +309,8 @@ function contents(pages = {}) {
 function ackAndAbstract() {
   return [
     C("ACKNOWLEDGEMENT", { size: 28, bold: true, color: CYAN, after: 160 }),
-    P(`We sincerely thank the management of **${D.college}**, our Principal **${D.principal}**, and **${D.hod.name}**, ${D.hod.designation}, for their support and facilities. We are deeply grateful to our guide${D.guides.length > 1 ? "s" : ""} **${guideNames.join("** and **")}** for valuable guidance throughout this project, and to all the staff of the ${dept}, our parents and friends for their encouragement.`),
-    P(`— ${D.students.map((s) => s.name).join(", ")}`, { align: AlignmentType.RIGHT, italics: true, after: 240 }),
+    P(`${W.We} express ${W.our} gratitude to ${D.management} and the management of **${collegeName}** for the infrastructure and facilities, to ${W.our} Principal **${D.principal}**, and to **${D.hod.name}**, ${D.hod.designation}, for their support. ${W.We} ${W.am} deeply grateful to ${W.our} ${guidesLine}, ${dept}, for valuable guidance throughout this project, and to all the staff of the department, ${W.our} parents and friends for their encouragement.`),
+    P(`— ${studentsInline}`, { align: AlignmentType.RIGHT, italics: true, after: 240 }),
     C("ABSTRACT", { size: 28, bold: true, after: 160 }),
     ...ABSTRACT.map((t) => P(t, { after: 100 })),
     P(`**Keywords:** ${KEYWORDS}`),
