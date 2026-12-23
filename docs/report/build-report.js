@@ -397,3 +397,18 @@ if (hasOffice) {
 } else {
   console.log(`Wrote ${OUT}.docx (install LibreOffice to also get the PDF and contents page numbers)`);
 }
+
+// Concise version: the certificate, declaration and acknowledgement go in a separate file.
+if (!FULL) {
+  const FRONT = path.join(dir, "BDA-Tutor-Certificate-Declaration-Acknowledgement");
+  const plain = (children) => ({ properties: pageProps, headers: { default: new Header({ children: [] }) }, children });
+  const front = new Document({
+    creator: "BDA Tutor project team",
+    title: `${D.projectTitle} – Certificate, Declaration and Acknowledgement`,
+    styles: { default: { document: { run: { font: FONT, size: 24 } } } },
+    sections: [plain(certificate()), plain(declaration()), plain(acknowledgement())],
+  });
+  fs.writeFileSync(`${FRONT}.docx`, await Packer.toBuffer(front));
+  if (hasOffice) fs.copyFileSync(toPdf(`${FRONT}.docx`), `${FRONT}.pdf`);
+  console.log(`Wrote ${FRONT}.docx${hasOffice ? " and .pdf" : ""}`);
+}
