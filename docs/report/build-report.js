@@ -232,10 +232,8 @@ const tables = [];
 function chapterBody(ch) {
   let fig = 0, tab = 0;
   const out = [
-    ...(FULL ? [
-      P(`CHAPTER ${ch.n}`, { size: 32, bold: true, align: AlignmentType.LEFT, after: 120, keepNext: true }),
-      C(ch.title, { size: 32, bold: true, after: 360, keepNext: true }),
-    ] : [C(`CHAPTER ${ch.n}: ${ch.title}`, { size: 28, bold: true, before: ch.n === 1 ? 0 : 240, after: 160, keepNext: true })]),
+    P(`CHAPTER ${ch.n}`, { size: 32, bold: true, align: AlignmentType.LEFT, after: 120, keepNext: true }),
+    C(ch.title, { size: 32, bold: true, after: 360, keepNext: true }),
   ];
   for (const b of ch.blocks) {
     const [kind] = b;
@@ -270,7 +268,7 @@ const chapterSections = CHAPTERS.map((ch) => ({ ch, body: chapterBody(ch) }));
 
 function referencesBody() {
   return [
-    P("REFERENCES", { size: FULL ? 32 : 28, bold: true, align: FULL ? AlignmentType.LEFT : AlignmentType.CENTER, before: FULL ? 0 : 240, after: FULL ? 300 : 160, keepNext: true }),
+    P("REFERENCES", { size: 32, bold: true, align: AlignmentType.LEFT, after: 300, keepNext: true }),
     ...REFERENCES.map((r, i) => P(`[${i + 1}]\t${r}`, { indent: { left: 600, hanging: 600 }, align: AlignmentType.LEFT, after: FULL ? 140 : 40, ...(FULL ? {} : { size: 22, line: 252 }) })),
   ];
 }
@@ -329,7 +327,9 @@ function buildDoc(pages) {
         section(declaration()),
         section(ackAndAbstract()),
         section(contents(pages)),
-        section([...chapterSections.flatMap(({ body }) => body), ...referencesBody()], D.projectTitle),
+        // Every chapter (and the references) starts on a new page, with its name in the page header.
+        ...chapterSections.map(({ ch, body }) => section(body, ch.header)),
+        section(referencesBody(), "REFERENCES"),
       ],
     });
   }
