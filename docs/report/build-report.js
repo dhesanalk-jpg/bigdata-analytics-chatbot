@@ -41,7 +41,7 @@ function runs(text, o = {}) {
 const P = (text, o = {}) => new Paragraph({
   children: runs(text, o),
   alignment: o.align ?? AlignmentType.JUSTIFIED,
-  spacing: { line: o.line ?? (FULL ? 360 : 300), before: o.before ?? 0, after: o.after ?? (FULL ? 120 : 80) },
+  spacing: { line: o.line ?? 360, before: o.before ?? 0, after: o.after ?? 120 },
   indent: o.indent,
   keepNext: o.keepNext,
   pageBreakBefore: o.pageBreakBefore,
@@ -269,7 +269,7 @@ const chapterSections = CHAPTERS.map((ch) => ({ ch, body: chapterBody(ch) }));
 function referencesBody() {
   return [
     P("REFERENCES", { size: 32, bold: true, align: AlignmentType.LEFT, after: 300, keepNext: true }),
-    ...REFERENCES.map((r, i) => P(`[${i + 1}]\t${r}`, { indent: { left: 600, hanging: 600 }, align: AlignmentType.LEFT, after: FULL ? 140 : 40, ...(FULL ? {} : { size: 22, line: 252 }) })),
+    ...REFERENCES.map((r, i) => P(`[${i + 1}]\t${r}`, { indent: { left: 600, hanging: 600 }, align: AlignmentType.LEFT, after: 140 })),
   ];
 }
 
@@ -322,10 +322,9 @@ function buildDoc(pages) {
       title: `${D.projectTitle} – Project Report`,
       styles: { default: { document: { run: { font: FONT, size: 24 } } } },
       sections: [
+        // Concise version: no certificate, declaration or acknowledgement pages.
         section(titlePage()),
-        section(certificate()),
-        section(declaration()),
-        section(ackAndAbstract()),
+        section(abstractPage(), "ABSTRACT"),
         section(contents(pages)),
         // Every chapter (and the references) starts on a new page, with its name in the page header.
         ...chapterSections.map(({ ch, body }) => section(body, ch.header)),
